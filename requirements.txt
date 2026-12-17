@@ -1,0 +1,9 @@
+pandas
+requests
+beautifulsoup4
+playwright
+SQLAlchemy
+PyMySQL
+Unidecode
+tenacity
+python-dotenv
