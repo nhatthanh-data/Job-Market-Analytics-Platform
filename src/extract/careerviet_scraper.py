@@ -68,7 +68,7 @@ def take_jobs_list(session):
         url=f'https://careerviet.vn/viec-lam/tat-ca-viec-lam-sortdv-trang-{i}-vi.html'
         data=connection(session, url)
         soup=BeautifulSoup(data.text, 'html.parser')
-        j_list=soup.select('.caption')
+        j_list=soup.select('.figcaption')
         if not j_list:
             break
         for index, jobs in enumerate(j_list, start=1):

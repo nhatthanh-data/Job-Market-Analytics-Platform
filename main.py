@@ -25,7 +25,7 @@ def main():
         # Scraping
         extract_careerviet()
         extract_vietnamworks()
-
+        
         # Transform CareerViet
         careerviet_raw = read_file(CAREERVIET_PATH, "jsonl")
         careerviet_df = transform_careerviet(careerviet_raw)
@@ -53,7 +53,7 @@ def main():
         logger.info("Quá trình xử lý dữ liệu đã hoàn tất")
 
         return combined_df
-
+        
     except Exception:
         logger.exception("Quy trình xử lý dữ liệu gặp lỗi")
         raise
