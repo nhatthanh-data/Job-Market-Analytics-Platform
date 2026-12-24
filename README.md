@@ -20,6 +20,7 @@ Dự án tập trung xây dựng quy trình ETL (Extract – Transform – Load)
 - Thiết kế cơ sở dữ liệu quan hệ và xây dựng quy trình nạp dữ liệu vào MySQL.
 - Hạn chế dữ liệu trùng lặp khi chạy pipeline nhiều lần.
 - Container hóa ứng dụng bằng Docker và quản lý các dịch vụ bằng Docker Compose.
+- Tự động hóa lịch chạy ETL bằng Windows Task Scheduler.
 
 ## 3. Kiến trúc hệ thống
 
@@ -112,6 +113,7 @@ VietnamWorks ─────┘
 | Unidecode | Hỗ trợ chuẩn hóa chuỗi ký tự |
 | Docker | Container hóa ứng dụng |
 | Docker Compose | Quản lý và kết nối các dịch vụ |
+| Windows Task Scheduler | Lập lịch chạy ETL tự động |
 
 ## 5. Cấu trúc thư mục
 
@@ -144,6 +146,7 @@ Job-Market-Analytics-Platform/
 │       └── load.py
 │
 ├── main.py
+├── run_etl.bat
 ├── requirements.txt
 ├── Dockerfile
 ├── docker-compose.yml
@@ -202,11 +205,68 @@ Dự án sử dụng hai cơ chế lưu trữ:
 - Đồng bộ các thư mục `data/raw`, `data/processed` và `logs` giữa máy host và container ETL.
 - Giúp dữ liệu và log có thể được truy cập trực tiếp từ máy tính cá nhân.
 
-## 8. Cài đặt và chạy dự án
+## 8. Tự động hóa lịch chạy với Windows Task Scheduler
+
+Dự án sử dụng Windows Task Scheduler để tự động kích hoạt ETL pipeline theo lịch định sẵn.
+
+### Luồng hoạt động
+
+```text
+Windows Task Scheduler
+          |
+          ▼
+      run_etl.bat
+          |
+          ▼
+     Docker Engine
+          |
+          ▼
+     Docker Compose
+          |
+          ▼
+     MySQL + ETL
+          |
+          ▼
+    Pipeline hoàn tất
+```
+
+### Vai trò của từng thành phần
+
+- **Windows Task Scheduler:** Kích hoạt tác vụ theo lịch đã cấu hình.
+- **run_etl.bat:** Điều hướng đến thư mục dự án, kiểm tra Docker Engine, khởi động MySQL và chạy ETL container.
+- **Docker Compose:** Quản lý các dịch vụ và kết nối giữa ETL với MySQL.
+
+### Thiết lập lịch chạy
+
+1. Mở Windows Task Scheduler bằng lệnh `taskschd.msc`.
+2. Tạo một tác vụ mới với tên `Job Market ETL`.
+3. Thiết lập lịch chạy theo nhu cầu.
+4. Chọn hành động `Start a program`.
+5. Cấu hình chương trình:
+
+**Program/script:**
+```text
+C:\Windows\System32\cmd.exe
+```
+
+**Add arguments:**
+```text
+/c "D:\Data_Engineer\project_v2\run_etl.bat"
+```
+
+**Start in:**
+```text
+D:\Data_Engineer\project_v2
+```
+
+*Lưu ý: Đường dẫn trên là ví dụ theo môi trường phát triển hiện tại, cần điều chỉnh nếu clone dự án sang vị trí khác. Docker Desktop phải được khởi động và Docker Engine sẵn sàng trước khi tác vụ thực thi.*
+
+## 9. Cài đặt và chạy dự án
 
 ### Yêu cầu
 
 - Git
+- Windows
 - Docker Desktop
 - Docker Compose
 
@@ -281,7 +341,11 @@ Lệnh trên dừng và xóa các container, network do Compose tạo ra nhưng 
 
 **Lưu ý:** Không sử dụng `docker compose down -v` nếu muốn giữ lại dữ liệu database.
 
-## 9. Quản lý dữ liệu và Git
+### Bước 8: Chạy tự động
+
+Sau khi thiết lập Windows Task Scheduler, hệ thống sẽ tự động kích hoạt file `run_etl.bat` theo lịch đã cấu hình mà không cần thực hiện thủ công từng lệnh Docker Compose.
+
+## 10. Quản lý dữ liệu và Git
 
 Các file dữ liệu phát sinh trong quá trình chạy pipeline không được đưa lên GitHub:
 
@@ -292,7 +356,7 @@ Các file dữ liệu phát sinh trong quá trình chạy pipeline không đư�
 
 Các thư mục dữ liệu cần thiết được giữ lại trong repository thông qua file `.gitkeep`.
 
-## 10. Hướng phát triển
+## 11. Hướng phát triển
 
 Một số định hướng phát triển tiếp theo:
 
@@ -302,7 +366,7 @@ Một số định hướng phát triển tiếp theo:
 - Triển khai hệ thống lưu trữ dữ liệu trên Cloud.
 - Xây dựng dashboard phân tích xu hướng thị trường việc làm.
 
-## 11. Tác giả
+## 12. Tác giả
 
 **Project:** Job Market Analytics Platform  
 **Author:** Nhật Thành  
