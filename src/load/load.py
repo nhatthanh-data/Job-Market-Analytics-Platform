@@ -2,8 +2,93 @@ import pandas as pd
 from sqlalchemy import text
 from src.load.db_connection import get_engine
 from unidecode import unidecode
+from logs.logger_config import my_logger
 
+logger=my_logger(__name__)
 engine = get_engine()
+
+
+def create_tables():
+    """Tạo các bảng nếu chúng chưa tồn tại."""
+
+    queries = [
+        """
+        CREATE TABLE IF NOT EXISTS sources (
+            source_id INT NOT NULL AUTO_INCREMENT,
+            source_name VARCHAR(100) NOT NULL,
+            PRIMARY KEY (source_id),
+            UNIQUE KEY source_name (source_name)
+        ) ENGINE=InnoDB
+          DEFAULT CHARSET=utf8mb4
+          COLLATE=utf8mb4_0900_ai_ci
+        """,
+
+        """
+        CREATE TABLE IF NOT EXISTS categories (
+            category_id INT NOT NULL AUTO_INCREMENT,
+            category_name VARCHAR(255) NOT NULL,
+            PRIMARY KEY (category_id),
+            UNIQUE KEY category_name (category_name)
+        ) ENGINE=InnoDB
+          DEFAULT CHARSET=utf8mb4
+          COLLATE=utf8mb4_0900_ai_ci
+        """,
+
+        """
+        CREATE TABLE IF NOT EXISTS job_postings (
+            job_key BIGINT NOT NULL AUTO_INCREMENT,
+            source_id INT NOT NULL,
+            source_job_id VARCHAR(100) NOT NULL,
+            job_title VARCHAR(500) NOT NULL,
+            company VARCHAR(255) DEFAULT NULL,
+            location VARCHAR(500) DEFAULT NULL,
+            salary_raw VARCHAR(255) DEFAULT NULL,
+            min_salary DECIMAL(15,2) DEFAULT NULL,
+            max_salary DECIMAL(15,2) DEFAULT NULL,
+            salary_currency VARCHAR(10) DEFAULT NULL,
+            salary_period VARCHAR(30) DEFAULT NULL,
+            salary_type VARCHAR(30) DEFAULT NULL,
+            updated_date DATETIME DEFAULT NULL,
+            PRIMARY KEY (job_key),
+            UNIQUE KEY uq_source_job (source_id, source_job_id),
+            CONSTRAINT fk_job_source
+                FOREIGN KEY (source_id)
+                REFERENCES sources (source_id)
+        ) ENGINE=InnoDB
+          DEFAULT CHARSET=utf8mb4
+          COLLATE=utf8mb4_0900_ai_ci
+        """,
+
+        """
+        CREATE TABLE IF NOT EXISTS job_posting_categories (
+            job_key BIGINT NOT NULL,
+            category_id INT NOT NULL,
+            PRIMARY KEY (job_key, category_id),
+            KEY fk_jpc_category (category_id),
+            CONSTRAINT fk_jpc_category
+                FOREIGN KEY (category_id)
+                REFERENCES categories (category_id),
+            CONSTRAINT fk_jpc_job
+                FOREIGN KEY (job_key)
+                REFERENCES job_postings (job_key)
+                ON DELETE CASCADE
+        ) ENGINE=InnoDB
+          DEFAULT CHARSET=utf8mb4
+          COLLATE=utf8mb4_0900_ai_ci
+        """
+    ]
+
+    try:
+        with engine.begin() as connection:
+            for query in queries:
+                connection.execute(text(query))
+
+        logger.info("Đã kiểm tra và khởi tạo cấu trúc database thành công.")
+
+    except Exception:
+        logger.exception("Không thể khởi tạo cấu trúc database.")
+        raise
+
 
 def normalize_category(category):
     return unidecode(str(category)).casefold().strip()
@@ -263,6 +348,7 @@ def load_job_posting_categories(df):
                 )
 
 def load_data(df):
+    create_tables()
     load_sources(df)
     load_job_postings(df)
     load_categories(df)

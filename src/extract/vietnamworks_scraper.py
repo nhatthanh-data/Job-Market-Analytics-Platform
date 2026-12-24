@@ -126,3 +126,4 @@ def extract_vietnamworks():
             json.dump(data, f, ensure_ascii=False, indent=4)
     except Exception as e:
         logger.critical(f'Sau 3 lần thử vẫn lỗi {e}')
+        raise

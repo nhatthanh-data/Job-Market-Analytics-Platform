@@ -2,11 +2,11 @@
 
 ## 1. Giới thiệu
 
-**Job Market Analytics Platform** là dự án Data Engineering nhằm xây dựng một hệ thống thu thập, xử lý, kiểm tra và lưu trữ dữ liệu tuyển dụng từ các website việc làm tại Việt Nam.
+**Job Market Analytics Platform** là dự án Data Engineering nhằm xây dựng hệ thống thu thập, xử lý, kiểm tra và lưu trữ dữ liệu tuyển dụng từ các website việc làm tại Việt Nam.
 
-Dự án tập trung xây dựng quy trình ETL (Extract – Transform – Load), từ dữ liệu thô thu thập được đến dữ liệu đã chuẩn hóa và lưu trữ trong MySQL.
+Dự án tập trung xây dựng quy trình ETL (Extract – Transform – Load), từ dữ liệu thô được thu thập đến dữ liệu đã chuẩn hóa và lưu trữ trong MySQL.
 
-**Các nguồn dữ liệu:**
+**Nguồn dữ liệu:**
 - CareerViet
 - VietnamWorks
 
@@ -19,6 +19,7 @@ Dự án tập trung xây dựng quy trình ETL (Extract – Transform – Load)
 - Kết hợp dữ liệu từ nhiều nguồn thành một tập dữ liệu thống nhất.
 - Thiết kế cơ sở dữ liệu quan hệ và xây dựng quy trình nạp dữ liệu vào MySQL.
 - Hạn chế dữ liệu trùng lặp khi chạy pipeline nhiều lần.
+- Container hóa ứng dụng bằng Docker và quản lý các dịch vụ bằng Docker Compose.
 
 ## 3. Kiến trúc hệ thống
 
@@ -33,7 +34,7 @@ CareerViet ───────┐
 VietnamWorks ─────┘
                   │
                   ▼
-             Raw Data
+              Raw Data
              (JSON/JSONL)
                   │
                   ▼
@@ -52,7 +53,7 @@ VietnamWorks ─────┘
                 LOAD
                   │
                   ▼
-              MySQL
+               MySQL
 ```
 
 ### Các giai đoạn xử lý
@@ -61,6 +62,8 @@ VietnamWorks ─────┘
 
 - Thu thập dữ liệu tuyển dụng từ CareerViet và VietnamWorks.
 - Sử dụng Requests và Playwright để tương tác với các nguồn dữ liệu.
+- Sử dụng BeautifulSoup để phân tích nội dung HTML.
+- Áp dụng cơ chế retry khi request thất bại.
 - Lưu dữ liệu thô dưới định dạng JSON và JSONL.
 
 **2. Transform – Xử lý dữ liệu**
@@ -77,7 +80,7 @@ VietnamWorks ─────┘
 - Kiểm tra giá trị thiếu ở các trường quan trọng.
 - Kiểm tra dữ liệu trùng lặp.
 - Kiểm tra tính hợp lệ của khoảng lương.
-- Đảm bảo dữ liệu đáp ứng các điều kiện trước khi kết hợp.
+- Kiểm tra dữ liệu danh mục ngành nghề.
 
 **4. Combine – Kết hợp dữ liệu**
 
@@ -88,9 +91,10 @@ VietnamWorks ─────┘
 **5. Load – Nạp dữ liệu**
 
 - Sử dụng SQLAlchemy để kết nối với MySQL.
+- Tự động kiểm tra và khởi tạo cấu trúc các bảng nếu chưa tồn tại.
 - Nạp dữ liệu vào các bảng quan hệ.
 - Xử lý thông tin nguồn tuyển dụng, tin tuyển dụng và danh mục ngành nghề.
-- Sử dụng cơ chế cập nhật khi dữ liệu đã tồn tại để hạn chế bản ghi trùng lặp.
+- Sử dụng cơ chế upsert để cập nhật bản ghi đã tồn tại, hạn chế dữ liệu trùng lặp.
 
 ## 4. Công nghệ sử dụng
 
@@ -106,6 +110,8 @@ VietnamWorks ─────┘
 | Tenacity | Retry khi request thất bại |
 | Python-dotenv | Quản lý biến môi trường |
 | Unidecode | Hỗ trợ chuẩn hóa chuỗi ký tự |
+| Docker | Container hóa ứng dụng |
+| Docker Compose | Quản lý và kết nối các dịch vụ |
 
 ## 5. Cấu trúc thư mục
 
@@ -114,38 +120,42 @@ Job-Market-Analytics-Platform/
 │
 ├── data/
 │   ├── raw/
-│   │   └── .gitkeep
+│   │   ├── careerviet/
+│   │   └── vietnamworks/
 │   │
 │   └── processed/
-│       └── .gitkeep
 │
 ├── logs/
 │   └── logger_config.py
 │
 ├── src/
 │   ├── extract/
-│   │   └── careerviet_scraper.py
-|   |   └── vietnamworks_scraper.py
-|   |
+│   │   ├── careerviet_scraper.py
+│   │   └── vietnamworks_scraper.py
+│   │
 │   ├── transform/
-│   │   └── common.py
-|   |   └── transform_careerviet.py
-|   |   └── transform_vietnamworks.py
+│   │   ├── common.py
+│   │   ├── transform_careerviet.py
+│   │   └── transform_vietnamworks.py
 │   │
 │   └── load/
-│       └── db_connection.py
-│       └── combine.py
-|       └── load.py
-|
+│       ├── db_connection.py
+│       ├── combine.py
+│       └── load.py
+│
 ├── main.py
 ├── requirements.txt
+├── Dockerfile
+├── docker-compose.yml
+├── .dockerignore
 ├── .gitignore
+├── .env
 └── README.md
 ```
 
-*Lưu ý: Cấu trúc trên mô tả các thành phần chính; có thể điều chỉnh theo cấu trúc thực tế của repository.*
+*Lưu ý: `.env` chỉ tồn tại trên máy chạy dự án và không được đưa lên GitHub.*
 
-## 6. Cơ sở dữ liệu
+## 6. Thiết kế cơ sở dữ liệu
 
 Dự án sử dụng MySQL với 4 bảng chính:
 
@@ -156,18 +166,49 @@ Dự án sử dụng MySQL với 4 bảng chính:
 | `categories` | Lưu danh mục ngành nghề |
 | `job_posting_categories` | Liên kết tin tuyển dụng với danh mục ngành nghề |
 
-Mối quan hệ giữa các bảng:
+### Mối quan hệ giữa các bảng
 
 - `sources` và `job_postings`: quan hệ một-nhiều.
 - `job_postings` và `categories`: quan hệ nhiều-nhiều thông qua `job_posting_categories`.
 
-## 7. Cài đặt và chạy dự án
+Cấu trúc database được khởi tạo tự động thông qua các câu lệnh `CREATE TABLE IF NOT EXISTS` trong quá trình Load.
+
+## 7. Docker và quản lý dịch vụ
+
+Dự án sử dụng Docker Compose để quản lý hai dịch vụ chính:
+
+| Service | Chức năng |
+|---|---|
+| `etl` | Chạy chương trình thu thập, xử lý và nạp dữ liệu |
+| `mysql` | Cung cấp hệ quản trị cơ sở dữ liệu MySQL |
+
+### Cách hoạt động
+
+- ETL chạy trong một container riêng biệt.
+- MySQL chạy trong container riêng biệt.
+- ETL kết nối đến MySQL thông qua tên service `mysql` và cổng nội bộ `3306`.
+- Docker Compose sử dụng `depends_on` kết hợp healthcheck để đảm bảo MySQL sẵn sàng trước khi ETL bắt đầu.
+- Sau khi hoàn thành pipeline, container ETL tự động kết thúc.
+
+### Quản lý dữ liệu
+
+Dự án sử dụng hai cơ chế lưu trữ:
+
+**Named Volume**
+- Lưu trữ dữ liệu MySQL lâu dài.
+- Dữ liệu vẫn được giữ lại khi container MySQL bị dừng hoặc xóa, miễn là named volume không bị xóa.
+
+**Bind Mount**
+- Đồng bộ các thư mục `data/raw`, `data/processed` và `logs` giữa máy host và container ETL.
+- Giúp dữ liệu và log có thể được truy cập trực tiếp từ máy tính cá nhân.
+
+## 8. Cài đặt và chạy dự án
 
 ### Yêu cầu
 
-- Python
-- MySQL Server
 - Git
+- Docker Desktop
+- Docker Compose
 
 ### Bước 1: Clone repository
 
@@ -176,72 +217,95 @@ git clone <REPOSITORY_URL>
 cd Job-Market-Analytics-Platform
 ```
 
-### Bước 2: Tạo môi trường ảo
+### Bước 2: Cấu hình môi trường
 
-```bash
-python -m venv venv
+Tạo file `.env` tại thư mục gốc và khai báo các biến môi trường theo cấu hình trong `src/load/db_connection.py` và `docker-compose.yml`.
+
+Ví dụ cấu hình Docker:
+
+```env
+DB_HOST=mysql
+DB_PORT=3306
+DB_NAME=job_market_db
+DB_USER=root
+DB_PASSWORD=your_password
 ```
 
-Kích hoạt môi trường ảo trên Windows:
+Thay `your_password` bằng mật khẩu của bạn.
+
+**Lưu ý:** Không chia sẻ hoặc commit file `.env` lên GitHub.
+
+### Bước 3: Build Docker image
 
 ```bash
-venv\Scripts\activate
+docker compose build etl
 ```
 
-### Bước 3: Cài đặt thư viện
+### Bước 4: Khởi động MySQL
 
 ```bash
-pip install -r requirements.txt
+docker compose up -d mysql
 ```
 
-Cài đặt trình duyệt Chromium cho Playwright:
+Đợi MySQL hoàn tất quá trình khởi tạo và chuyển sang trạng thái healthy.
+
+### Bước 5: Chạy ETL pipeline
 
 ```bash
-playwright install chromium
+docker compose up etl
 ```
 
-### Bước 4: Cấu hình môi trường
+Pipeline sẽ tự động thực hiện các giai đoạn Extract, Transform, Validation, Combine và Load.
 
-Tạo file `.env` tại thư mục gốc và khai báo thông tin kết nối MySQL theo các biến môi trường mà `src/load/db_connection.py` sử dụng.
-
-Không chia sẻ hoặc commit file `.env` lên GitHub.
-
-### Bước 5: Tạo cơ sở dữ liệu
-
-Tạo database `job_market_db` trong MySQL và thiết lập các bảng cần thiết theo cấu trúc database của dự án.
-
-### Bước 6: Chạy pipeline
+### Bước 6: Kiểm tra trạng thái container
 
 ```bash
-python main.py
+docker compose ps
 ```
 
-Pipeline sẽ thực hiện lần lượt các giai đoạn thu thập, xử lý, kiểm tra, kết hợp và nạp dữ liệu.
+Xem log của ETL:
 
-## 8. Quản lý dữ liệu
+```bash
+docker compose logs etl
+```
+
+Sau khi hoàn tất, ETL container sẽ kết thúc với exit code `0` nếu chương trình chạy thành công.
+
+### Bước 7: Dừng các dịch vụ
+
+```bash
+docker compose down
+```
+
+Lệnh trên dừng và xóa các container, network do Compose tạo ra nhưng vẫn giữ named volume của MySQL.
+
+**Lưu ý:** Không sử dụng `docker compose down -v` nếu muốn giữ lại dữ liệu database.
+
+## 9. Quản lý dữ liệu và Git
 
 Các file dữ liệu phát sinh trong quá trình chạy pipeline không được đưa lên GitHub:
 
 - `data/raw/`: chứa dữ liệu thô JSON và JSONL.
 - `data/processed/`: chứa dữ liệu đã xử lý dạng CSV.
+- `.env`: chứa thông tin cấu hình và thông tin kết nối database.
+- `logs/`: chứa các file log phát sinh trong quá trình chạy.
 
-Các thư mục này được giữ lại trong repository thông qua file `.gitkeep`.
+Các thư mục dữ liệu cần thiết được giữ lại trong repository thông qua file `.gitkeep`.
 
-## 9. Hướng phát triển
+## 10. Hướng phát triển
 
 Một số định hướng phát triển tiếp theo:
 
-- Tự động lập lịch chạy pipeline với Apache Airflow.
-- Container hóa ứng dụng bằng Docker.
 - Mở rộng thêm nguồn dữ liệu tuyển dụng.
 - Bổ sung cơ chế theo dõi lịch sử chạy và thời điểm ingestion.
+- Cải thiện khả năng kiểm tra và giám sát chất lượng dữ liệu.
 - Triển khai hệ thống lưu trữ dữ liệu trên Cloud.
 - Xây dựng dashboard phân tích xu hướng thị trường việc làm.
 
-## 10. Tác giả
+## 11. Tác giả
 
 **Project:** Job Market Analytics Platform  
-**Author:** Nhật Thành 
+**Author:** Nhật Thành  
 **GitHub:** https://github.com/nhatthanh-data
 
 ---
